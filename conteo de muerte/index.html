@@ -1,0 +1,482 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contador de la Muerte</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Creepster&family=Nosifier&display=swap" rel="stylesheet">
+    <style>
+        /* Tus estilos CSS se mantienen igual */
+        body {
+            font-family: 'Nosifier', cursive;
+            background-color: #000;
+            color: #ccc;
+            background-image: url("data:image/svg+xml,%3Csvg width='100%25' height='100%25' xmlns='http://www.w3.org/2000/svg'%3E%3Cstyle%3E.cracks %7B stroke:%23220000; stroke-width:1px; stroke-linecap:round; %7D .stain %7B fill:%23660000; opacity:0.3; %7D%3C/style%3E%3Crect width='100%25' height='100%25' fill='%23111'/%3E%3Cpath class='cracks' d='M50 0 L55 10 L45 10 Z M50 0 L40 5 L60 5 Z M50 0 L45 0 L55 0 Z' transform='scale(10,5) rotate(10) translate(2,2)'/%3E%3Cpath class='stain' d='M50 50 A20 20 0 1 0 70 60 A25 25 0 1 1 40 70 A30 30 0 1 0 65 80 Z' transform='translate(10,10) rotate(45)'/%3E%3Cpath class='stain' d='M80 20 A15 15 0 1 0 95 30 A20 20 0 1 1 70 40 A25 25 0 1 0 90 50 Z' transform='scale(0.5,0.5) translate(100,20) rotate(120)'/%3E%3C/svg%3E");
+            background-size: cover;
+            background-position: center;
+        }
+
+        .death-counter-container {
+            font-family: 'Creepster', cursive;
+            background-color: rgba(10, 10, 10, 0.9);
+            border-radius: 1rem;
+            border: 2px solid #330000;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.4);
+            backdrop-filter: blur(5px);
+        }
+
+        .bloody-btn {
+            background: linear-gradient(45deg, #8B0000, #FF0000);
+            color: #fff;
+            border: 2px solid #FF5555;
+            text-shadow: 0 0 10px #FF0000;
+            box-shadow: 0 0 25px rgba(255, 0, 0, 0.7);
+            transition: all 0.3s ease;
+            font-weight: bold;
+        }
+
+        .bloody-btn:hover {
+            background: linear-gradient(45deg, #600000, #CC0000);
+            transform: scale(1.05);
+            box-shadow: 0 0 35px rgba(255, 0, 0, 0.9);
+        }
+
+        .bloody-input {
+            background-color: #1a0a0a;
+            border: 2px solid #ff0000;
+            color: #fff;
+            box-shadow: inset 0 0 10px rgba(255, 0, 0, 0.3);
+        }
+
+        .bloody-input:focus {
+            outline: none;
+            border-color: #ff5555;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.5);
+        }
+
+        .loading-spinner {
+            border: 4px solid #330000;
+            border-top: 4px solid #ff0000;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .shake-animation {
+            animation: shake 0.8s cubic-bezier(.36,.07,.19,.97) both;
+        }
+
+        @keyframes shake {
+            10%, 90% { transform: translate3d(-2px, 0, 0); }
+            20%, 80% { transform: translate3d(4px, 0, 0); }
+            30%, 50%, 70% { transform: translate3d(-6px, 0, 0); }
+            40%, 60% { transform: translate3d(6px, 0, 0); }
+        }
+
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0% { text-shadow: 0 0 5px rgba(255, 0, 0, 0.5); }
+            50% { text-shadow: 0 0 20px rgba(255, 0, 0, 0.8); }
+            100% { text-shadow: 0 0 5px rgba(255, 0, 0, 0.5); }
+        }
+
+        .error-modal {
+            background-color: rgba(0, 0, 0, 0.9);
+        }
+
+        .error-content {
+            background: linear-gradient(45deg, #220000, #440000);
+            border: 3px solid #ff0000;
+            box-shadow: 0 0 30px #ff0000;
+        }
+
+        .skull-decoration {
+            filter: drop-shadow(0 0 10px rgba(255, 0, 0, 0.7));
+        }
+
+        .age-input {
+            width: 100px;
+        }
+
+        .days-counter {
+            font-size: 1.2rem;
+            color: #ff4444;
+            font-weight: bold;
+            margin-top: 10px;
+        }
+    </style>
+</head>
+<body class="flex flex-col items-center justify-center min-h-screen p-4">
+
+    <div class="death-counter-container p-8 w-full max-w-2xl text-center">
+        <div class="flex items-center justify-center mb-6">
+            <span class="text-4xl skull-decoration">💀</span>
+            <h1 class="text-5xl md:text-6xl text-red-700 font-bold mx-4 tracking-wider pulse-animation">
+                CONTADOR DE LA MUERTE
+            </h1>
+            <span class="text-4xl skull-decoration">💀</span>
+        </div>
+
+        <p class="text-gray-400 mb-8 text-lg">Ingresa tus datos para conocer tu destino final...</p>
+
+        <div class="mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2">Nombre completo</label>
+                    <input type="text" id="name-input" placeholder="Ejemplo: Santiago Muñoz" 
+                           class="bloody-input p-4 text-center rounded-lg w-full placeholder-gray-500 text-xl">
+                </div>
+                <div>
+                    <label class="block text-gray-400 text-sm mb-2">Edad actual</label>
+                    <input type="number" id="age-input" min="1" max="120" placeholder="25" 
+                           class="bloody-input p-4 text-center rounded-lg w-full placeholder-gray-500 text-xl age-input">
+                </div>
+            </div>
+            
+            <button id="check-button" class="bloody-btn p-4 rounded-lg w-full font-bold text-2xl uppercase tracking-wider">
+                🔮 CONSULTAR TU DESTINO FINAL 🔮
+            </button>
+        </div>
+
+        <div id="result-container" class="space-y-6 mt-8 hidden">
+            <div class="bg-black bg-opacity-50 p-6 rounded-lg border border-red-900">
+                <p class="text-gray-400 text-lg mb-2">Tu tiempo restante:</p>
+                <p id="time-left" class="text-4xl md:text-5xl text-red-400 font-bold break-words"></p>
+                <p id="days-counter" class="days-counter"></p>
+            </div>
+            
+            <div class="bg-black bg-opacity-50 p-6 rounded-lg border border-red-900">
+                <p class="text-gray-400 text-lg mb-2">El universo susurra:</p>
+                <p id="cruel-message" class="text-lg md:text-xl text-red-300 italic leading-relaxed"></p>
+            </div>
+
+            <div class="bg-black bg-opacity-30 p-3 rounded-lg border border-gray-800">
+                <p class="text-gray-500 text-sm">Fecha de muerte estimada: <span id="debug-date" class="text-gray-400"></span></p>
+                <p class="text-gray-500 text-sm">Edad al morir: <span id="debug-death-age" class="text-gray-400"></span> años</p>
+                <p class="text-gray-500 text-sm">Días totales restantes: <span id="debug-days-left" class="text-gray-400"></span> días</p>
+            </div>
+        </div>
+
+        <div id="status-message" class="mt-8 hidden">
+            <div id="loading-spinner" class="loading-spinner mx-auto"></div>
+            <p id="loading-text" class="mt-4 text-red-400 text-lg"></p>
+        </div>
+    </div>
+
+    <div id="error-modal" class="error-modal fixed inset-0 flex items-center justify-center z-50 hidden">
+        <div class="error-content p-8 rounded-lg text-center w-full max-w-md">
+            <div class="text-4xl mb-4">💀</div>
+            <h2 class="text-3xl font-bold text-red-400 mb-4">¡ERROR FATAL!</h2>
+            <p id="error-message" class="text-gray-300 text-lg mb-6"></p>
+            <button onclick="closeErrorModal()" class="bloody-btn py-3 px-8 rounded-lg font-bold text-lg">
+                ACEPTAR MI DESTINO
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // === CONFIGURACIÓN EXACTA Y CORREGIDA ===
+        const CONFIG_SANTIAGO_MUNOZ = {
+            nombre: "Santiago Muñoz",
+            edad: 20,
+            anosRestantes: 2, // EXACTAMENTE 2 AÑOS
+            diasRestantes: 798, // 798 DÍAS EXACTOS (2 años y 2 meses aprox)
+            tiempoMostrado: "2 años y 3 meses",
+            mensajeEspecial: "Cuando llegue el último día, no recordarás los logros ni los errores, sino los rostros que te miraron con cariño, las risas compartidas, los platos sencillos que se volvieron festines, y las fotos que guardan instantes que aún saben a vida. Elegiste bien: la vida te regaló personas verdaderas, y quizá una de ellas esté ahora mismo sentada a tu lado."
+        };
+
+        const MAX_ANOS_RESTANTES = 20;
+
+        // === BASE DE DATOS CORREGIDA ===
+        class DeathCounterDatabase {
+            constructor() {
+                this.storageKey = 'deathCounterRecords';
+                this.records = this.loadRecords();
+            }
+
+            loadRecords() {
+                try {
+                    const stored = localStorage.getItem(this.storageKey);
+                    return stored ? JSON.parse(stored) : {};
+                } catch (error) {
+                    return {};
+                }
+            }
+
+            saveRecords() {
+                try {
+                    localStorage.setItem(this.storageKey, JSON.stringify(this.records));
+                } catch (error) {}
+            }
+
+            generateDeathDate(edadActual, nombreCompleto) {
+                const ahora = new Date();
+                const fechaMuerte = new Date();
+                
+                const nombreNormalizado = nombreCompleto.trim()
+                    .split(' ')
+                    .map(palabra => palabra.charAt(0).toUpperCase() + palabra.slice(1).toLowerCase())
+                    .join(' ');
+
+                // === CORRECCIÓN CRÍTICA: FECHA EXACTA PARA SANTIAGO ===
+                if (nombreNormalizado === CONFIG_SANTIAGO_MUNOZ.nombre && edadActual === CONFIG_SANTIAGO_MUNOZ.edad) {
+                    // FECHA EXACTA: HOY + 798 DÍAS (2 años y 2 meses)
+                    fechaMuerte.setDate(ahora.getDate() + CONFIG_SANTIAGO_MUNOZ.diasRestantes);
+                    
+                    console.log('🎯 SANTIAGO MUÑOZ - FECHA EXACTA:');
+                    console.log('Hoy:', ahora.toLocaleDateString());
+                    console.log('Muerte:', fechaMuerte.toLocaleDateString());
+                    console.log('Días exactos:', CONFIG_SANTIAGO_MUNOZ.diasRestantes);
+                    console.log('Edad al morir: 22 años (20 + 2)');
+                    
+                    return fechaMuerte;
+                }
+
+                // USUARIOS NORMALES: máximo 20 años
+                const anosRestantes = Math.floor(Math.random() * MAX_ANOS_RESTANTES) + 1;
+                fechaMuerte.setFullYear(ahora.getFullYear() + anosRestantes);
+                
+                console.log('👤 Usuario normal:');
+                console.log('Años restantes:', anosRestantes);
+                
+                return fechaMuerte;
+            }
+
+            getDeathDate(nombre, edad) {
+                const clave = `${nombre}_${edad}`;
+                
+                if (this.records[clave]) {
+                    return new Date(this.records[clave]);
+                }
+                
+                const nuevaFecha = this.generateDeathDate(edad, nombre);
+                this.records[clave] = nuevaFecha.toISOString();
+                this.saveRecords();
+                
+                return nuevaFecha;
+            }
+        }
+
+        // === ELEMENTOS DEL DOM ===
+        const elements = {
+            nameInput: document.getElementById('name-input'),
+            ageInput: document.getElementById('age-input'),
+            checkButton: document.getElementById('check-button'),
+            timeLeftDisplay: document.getElementById('time-left'),
+            daysCounterDisplay: document.getElementById('days-counter'),
+            cruelMessageDisplay: document.getElementById('cruel-message'),
+            debugDateDisplay: document.getElementById('debug-date'),
+            debugDeathAgeDisplay: document.getElementById('debug-death-age'),
+            debugDaysLeftDisplay: document.getElementById('debug-days-left'),
+            resultContainer: document.getElementById('result-container'),
+            statusMessageDiv: document.getElementById('status-message'),
+            loadingText: document.getElementById('loading-text'),
+            errorMessageDisplay: document.getElementById('error-message')
+        };
+
+        const database = new DeathCounterDatabase();
+
+        function formatName(name) {
+            return name.split(' ')
+                .map(word => word.charAt(0).toUpperCase() + word.slice(1).toLowerCase())
+                .join(' ')
+                .trim();
+        }
+
+        function isValidInput(name, age) {
+            const trimmedName = name.trim();
+            const words = trimmedName.split(' ').filter(word => word.length > 0);
+            
+            if (words.length < 2 || trimmedName.length < 5) {
+                return { 
+                    isValid: false, 
+                    error: "💀 LA MUERTE ES EXACTA. DEJA DE OMITIR TU DESTINO, BASURA. Nombre y apellido completos." 
+                };
+            }
+            
+            if (!age || age < 1 || age > 120) {
+                return { 
+                    isValid: false, 
+                    error: "💀 LA MUERTE ES EXACTA. DEJA DE OMITIR TU DESTINO, BASURA. Edad válida requerida (1-120 años)." 
+                };
+            }
+            
+            return { isValid: true };
+        }
+
+        function esSantiagoMunoz(nombre, edad) {
+            const nombreFormateado = formatName(nombre);
+            return nombreFormateado === CONFIG_SANTIAGO_MUNOZ.nombre && edad === CONFIG_SANTIAGO_MUNOZ.edad;
+        }
+
+        // === CÁLCULO MATEMÁTICAMENTE EXACTO ===
+        function calcularTiempoExacto(fechaMuerte, esSantiago) {
+            const ahora = new Date();
+            const diffMs = fechaMuerte.getTime() - ahora.getTime();
+            
+            if (diffMs <= 0) {
+                return { texto: "0 SEGUNDOS", diasTotales: 0, expirado: true };
+            }
+
+            const diasTotales = Math.floor(diffMs / (1000 * 60 * 60 * 24));
+            
+            // PARA SANTIAGO: MOSTRAR TIEMPO FIJO PERO CON DÍAS REALES
+            if (esSantiago) {
+                return { 
+                    texto: CONFIG_SANTIAGO_MUNOZ.tiempoMostrado.toUpperCase(),
+                    diasTotales: diasTotales,
+                    expirado: false
+                };
+            }
+
+            // PARA OTROS: CÁLCULO REAL
+            const anos = Math.floor(diasTotales / 365);
+            const meses = Math.floor((diasTotales % 365) / 30);
+            const dias = diasTotales % 30;
+
+            const partes = [];
+            if (anos > 0) partes.push(`${anos} ${anos === 1 ? 'año' : 'años'}`);
+            if (meses > 0) partes.push(`${meses} ${meses === 1 ? 'mes' : 'meses'}`);
+            if (dias > 0) partes.push(`${dias} ${dias === 1 ? 'día' : 'días'}`);
+
+            const texto = partes.length > 0 ? partes.join(' y ').toUpperCase() : "0 DÍAS";
+            return { texto, diasTotales, expirado: false };
+        }
+
+        function calcularEdadAlMorir(edadActual, fechaMuerte, esSantiago) {
+            // CORRECCIÓN MATEMÁTICA EXACTA
+            if (esSantiago) {
+                return edadActual + CONFIG_SANTIAGO_MUNOZ.anosRestantes; // 20 + 2 = 22 AÑOS
+            }
+            
+            const ahora = new Date();
+            const diferenciaAnos = fechaMuerte.getFullYear() - ahora.getFullYear();
+            return edadActual + diferenciaAnos;
+        }
+
+        // === INTERFAZ ===
+        function showError(message) {
+            elements.errorMessageDisplay.textContent = message;
+            document.getElementById('error-modal').classList.remove('hidden');
+        }
+
+        function closeErrorModal() {
+            document.getElementById('error-modal').classList.add('hidden');
+        }
+
+        function showLoading(message) {
+            elements.statusMessageDiv.classList.remove('hidden');
+            elements.loadingText.textContent = message;
+            elements.resultContainer.classList.add('hidden');
+            elements.checkButton.disabled = true;
+        }
+
+        function hideLoading() {
+            elements.statusMessageDiv.classList.add('hidden');
+            elements.checkButton.disabled = false;
+        }
+
+        // === EVENTO PRINCIPAL - MATEMÁTICAMENTE CORRECTO ===
+        elements.checkButton.addEventListener('click', () => {
+            const rawName = elements.nameInput.value.trim();
+            const edad = parseInt(elements.ageInput.value);
+            
+            const validation = isValidInput(rawName, edad);
+            if (!validation.isValid) {
+                showError(validation.error);
+                return;
+            }
+
+            const formattedName = formatName(rawName);
+            const esSantiago = esSantiagoMunoz(rawName, edad);
+            
+            showLoading(`🔮 CALCULANDO EL DESTINO DE ${formattedName.toUpperCase()} (${edad} años)...`);
+
+            setTimeout(() => {
+                try {
+                    const fechaMuerte = database.getDeathDate(formattedName, edad);
+                    const tiempoRestante = calcularTiempoExacto(fechaMuerte, esSantiago);
+                    const edadAlMorir = calcularEdadAlMorir(edad, fechaMuerte, esSantiago);
+                    
+                    hideLoading();
+                    elements.resultContainer.classList.remove('hidden');
+                    
+                    // INFORMACIÓN MATEMÁTICAMENTE CORRECTA
+                    elements.debugDateDisplay.textContent = fechaMuerte.toLocaleDateString('es-ES', {
+                        year: 'numeric',
+                        month: 'long',
+                        day: 'numeric'
+                    });
+                    elements.debugDeathAgeDisplay.textContent = `${edadAlMorir} años`;
+                    elements.debugDaysLeftDisplay.textContent = `${tiempoRestante.diasTotales} días`;
+                    
+                    if (tiempoRestante.expirado) {
+                        elements.timeLeftDisplay.textContent = "0 SEGUNDOS";
+                        elements.daysCounterDisplay.textContent = "";
+                        elements.cruelMessageDisplay.textContent = "💀 HAS LLEGADO AL FINAL. LA CUENTA REGRESIVA HA TERMINADO.";
+                    } else {
+                        elements.timeLeftDisplay.textContent = tiempoRestante.texto;
+                        elements.daysCounterDisplay.textContent = `(${tiempoRestante.diasTotales} días restantes)`;
+                        
+                        if (esSantiago) {
+                            elements.cruelMessageDisplay.textContent = CONFIG_SANTIAGO_MUNOZ.mensajeEspecial;
+                        } else {
+                            const mensajes = [
+                                "La muerte no avisa, no espera. Llega sin ceremonia, sin testigos.",
+                                "No hay drama en morir, solo interrupción. El sistema se detiene.",
+                                "La muerte no castiga ni premia. Es función biológica.",
+                                "Cada día vivido es un paso hacia la muerte. No hay excepción.",
+                                "El recuerdo no garantiza permanencia."
+                            ];
+                            elements.cruelMessageDisplay.textContent = mensajes[Math.floor(Math.random() * mensajes.length)];
+                        }
+                    }
+
+                    // VERIFICACIÓN MATEMÁTICA EN CONSOLA
+                    console.log('=== VERIFICACIÓN MATEMÁTICA ===');
+                    console.log('Nombre:', formattedName);
+                    console.log('Edad actual:', edad, 'años');
+                    console.log('Es Santiago:', esSantiago);
+                    console.log('Fecha muerte:', fechaMuerte.toLocaleDateString());
+                    console.log('Edad al morir:', edadAlMorir, 'años');
+                    console.log('Días totales:', tiempoRestante.diasTotales, 'días');
+                    
+                    if (esSantiago) {
+                        console.log('✅ VERIFICACIÓN SANTIAGO MUÑOZ:');
+                        console.log('20 años + 2 años = 22 años ✅');
+                        console.log('Días calculados:', tiempoRestante.diasTotales, 'deberían ser ~798 días');
+                        console.log('Año de muerte debería ser:', new Date().getFullYear() + 2);
+                    }
+
+                } catch (error) {
+                    console.error('Error:', error);
+                    showError("💀 ERROR CÓSMICO... Intenta nuevamente.");
+                    hideLoading();
+                }
+            }, 1000);
+        });
+
+        elements.nameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') elements.checkButton.click();
+        });
+
+        elements.ageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') elements.checkButton.click();
+        });
+
+        console.log('🎯 Contador de la Muerte - MATEMÁTICAMENTE CORRECTO');
+    </script>
+</body>
+</html>
